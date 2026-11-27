@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>世界时间台 · MERIDIAN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@300;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{
+  --bg:#090B0F;
+  --cell:#0C0F14;
+  --panel:#0B0E13;
+  --line:rgba(237,231,218,.085);
+  --line2:rgba(237,231,218,.17);
+  --ink:#EDE7DA;
+  --dim:#8E8A81;
+  --faint:#56544E;
+  --brass:#D9A441;
+  --night:#5B7FA6;
+  --dusk:#C97B3C;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --serif:'Noto Serif SC','Songti SC',serif;
+  --display:'Instrument Serif',Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background-color:var(--bg);
+  color:var(--ink);
+  font-family:'Noto Sans SC','PingFang SC','Hiragino Sans GB',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(1100px 760px at 88% -18%, rgba(217,164,65,.11), transparent 62%),
+    radial-gradient(900px 640px at -8% 108%, rgba(91,127,166,.12), transparent 60%),
+    radial-gradient(600px 400px at 50% 50%, rgba(237,231,218,.015), transparent 70%);
+}
+.grain{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.42;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+  background-size:180px 180px;
+}
+.wrap{position:relative;z-index:2;max-width:1340px;margin:0 auto;padding:0 clamp(16px,4vw,56px) 80px;}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:22px 0 16px;border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
+.brand .mark{width:15px;height:15px;border:1px solid var(--brass);border-radius:50%;position:relative;flex:none}
+.brand .mark::after{content:"";position:absolute;left:50%;top:50%;width:1px;height:6px;background:var(--brass);transform-origin:bottom center;transform:translate(-50%,-100%) rotate(42deg)}
+.brand b{color:var(--ink);font-weight:500;letter-spacing:.18em}
+.status{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+.status .dot{width:5px;height:5px;border-radius:50%;background:var(--brass);position:relative}
+.status .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(217,164,65,.5);animation:ping 2.4s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.9}70%,100%{transform:scale(1.7);opacity:0}}
+.status .u{margin-left:8px;color:var(--dim)}
+
+/* ---------- hero ---------- */
+.hero{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(24px,5vw,60px);
+  flex-wrap:wrap;
+  padding:clamp(36px,6.2vw,74px) 0 clamp(30px,4.4vw,50px);
+}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);margin:0 0 16px;display:flex;align-items:center;gap:12px}
+.eyebrow::before{content:"";width:34px;height:1px;background:var(--line2)}
+.hero h1{
+  font-family:var(--serif);font-weight:500;margin:0;
+  font-size:clamp(42px,7.6vw,88px);line-height:1.02;letter-spacing:.06em;color:var(--ink);
+  animation:rise .9s cubic-bezier(.22,1,.36,1) both;
+}
+.meridian-word{
+  display:flex;align-items:center;gap:14px;margin-top:14px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.62em;text-transform:uppercase;color:var(--brass);
+  animation:rise .9s .12s cubic-bezier(.22,1,.36,1) both;
+}
+.meridian-word::after{content:"";flex:1;max-width:180px;height:1px;background:linear-gradient(90deg,rgba(217,164,65,.55),transparent)}
+.sub{
+  margin:clamp(20px,2.6vw,28px) 0 0;max-width:34ch;
+  font-size:13.5px;line-height:2;color:var(--dim);font-weight:300;letter-spacing:.04em;
+  animation:rise .9s .22s cubic-bezier(.22,1,.36,1) both;
+}
+.sub em{font-style:normal;color:var(--ink);border-bottom:1px solid rgba(217,164,65,.45);padding-bottom:1px}
+
+.master{
+  display:flex;align-items:center;gap:clamp(16px,2vw,26px);
+  padding-left:clamp(0px,3vw,34px);
+  animation:rise 1s .3s cubic-bezier(.22,1,.36,1) both;
+}
+.dial{width:clamp(86px,10vw,112px);height:clamp(86px,10vw,112px);flex:none;overflow:visible}
+.dial .tick{stroke:rgba(237,231,218,.28)}
+.dial .tick.major{stroke:rgba(217,164,65,.75)}
+.dial .ring{fill:none;stroke:rgba(237,231,218,.14)}
+.dial .hand{stroke:var(--brass);stroke-width:1.5;stroke-linecap:round}
+.dial .hub{fill:var(--brass)}
+.master-meta .label{font-family:var(--mono);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+.utc{
+  font-family:var(--mono);font-weight:300;font-size:clamp(32px,4.4vw,46px);line-height:1;
+  letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink);
+}
+.utc small{font-size:.42em;letter-spacing:.2em;color:var(--faint);margin-left:10px;vertical-align:.35em;font-weight:400}
+.utc-date{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--dim);margin:11px 0 0}
+.utc-sub{display:flex;align-items:center;gap:9px;margin:9px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
+.utc-sub::before{content:"";width:18px;height:1px;background:var(--line2)}
+.utc-sub b{color:var(--dim);font-weight:400;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+
+/* ---------- meridian strip ---------- */
+.meridian{
+  border-top:1px solid var(--line);
+  padding:clamp(22px,3vw,32px) 0 clamp(26px,3.4vw,38px);
+  animation:rise 1s .4s cubic-bezier(.22,1,.36,1) both;
+}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.sec-label{font-family:var(--mono);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink);display:flex;align-items:center;gap:10px}
+.sec-label i{width:5px;height:5px;background:var(--brass);display:block;transform:rotate(45deg)}
+.sec-hint{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.legend{display:flex;gap:16px;align-items:center}
+.legend span{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+.legend b{width:16px;height:3px;display:block}
+
+.strip{position:relative;height:72px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.strip .solar{
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,
+    rgba(217,164,65,0) 0%, rgba(217,164,65,0) 23%,
+    rgba(217,164,65,.10) 28%, rgba(217,164,65,.22) 50%,
+    rgba(217,164,65,.10) 72%, rgba(217,164,65,0) 77%, rgba(217,164,65,0) 100%);
+}
+.strip .ticks{position:absolute;inset:0}
+.strip .ticks i{position:absolute;top:0;bottom:0;width:1px;background:rgba(237,231,218,.055)}
+.strip .ticks i.h{background:rgba(237,231,218,.11)}
+.strip .ticks i.mid{background:rgba(217,164,65,.22)}
+.dots{position:absolute;left:16px;right:16px;top:0;bottom:0}
+.node{
+  position:absolute;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  transition:left 1s linear;will-change:left;
+}
+.node i{width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 9px var(--c);display:block}
+.node b{font-family:var(--mono);font-size:8.5px;font-weight:500;letter-spacing:.1em;color:var(--dim);white-space:nowrap;transition:color .25s}
+.hour-labels{display:flex;justify-content:space-between;margin-top:9px;padding:0 1px}
+.hour-labels span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--faint);flex:1;text-align:center}
+.hour-labels span:first-child{text-align:left}
+.hour-labels span:last-child{text-align:right}
+
+/* ---------- board ---------- */
+.board-section{padding-bottom:20px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{
+  font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+  padding:7px 13px;border:1px solid var(--line);background:transparent;color:var(--faint);
+  cursor:pointer;transition:color .25s,border-color .25s,background .25s;text-transform:uppercase;
+  display:inline-flex;align-items:center;gap:7px;
+}
+.chip:hover{color:var(--ink);border-color:var(--line2)}
+.chip em{font-style:normal;font-size:8.5px;opacity:.55}
+.chip.on{background:var(--brass);border-color:var(--brass);color:#0A0C10}
+.chip.on em{opacity:.62}
+
+.board{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  border-top:1px solid var(--line);border-left:1px solid var(--line);
+  margin-top:18px;
+}
+.cell{
+  position:relative;background:var(--cell);
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:16px 16px 15px;display:flex;flex-direction:column;gap:11px;
+  transition:background .4s ease;
+  animation:rise .8s cubic-bezier(.22,1,.36,1) both;
+}
+.cell::before{
+  content:"";position:absolute;left:0;top:0;height:2px;width:100%;
+  background:var(--c);opacity:.32;transition:opacity .4s;
+}
+.cell::after{
+  content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;
+  border-top:1px solid var(--line2);border-right:1px solid var(--line2);
+  opacity:0;transition:opacity .35s,border-color .35s;
+}
+.cell:hover{background:#12161E}
+.cell:hover::before{opacity:1}
+.cell:hover::after{opacity:1;border-color:var(--brass)}
+
+.cell-head{display:flex;align-items:center;gap:9px;min-height:22px}
+.flag{font-size:15px;line-height:1;flex:none;filter:saturate(.9)}
+.names{min-width:0}
+.names h3{margin:0;font-size:13.5px;font-weight:500;letter-spacing:.08em;color:var(--ink);line-height:1.25;white-space:nowrap}
+.names p{margin:2px 0 0;font-family:var(--mono);font-size:8.5px;letter-spacing:.13em;color:var(--faint);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{position:relative;margin-left:auto;width:98px;height:13px;flex:none;text-align:right}
+.meta span{position:absolute;right:0;top:0;font-family:var(--mono);font-size:8.5px;line-height:13px;letter-spacing:.05em;white-space:nowrap;transition:opacity .3s,transform .3s}
+.meta .off{color:var(--faint)}
+.meta .coord{color:var(--brass);opacity:0;transform:translateY(5px)}
+.cell:hover .meta .off{opacity:0;transform:translateY(-5px)}
+.cell:hover .meta .coord{opacity:.95;transform:none}
+
+.clock{display:flex;align-items:baseline;font-family:var(--mono);font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
+.clock .hm{font-size:clamp(30px,3.1vw,40px);letter-spacing:-.015em;color:var(--ink)}
+.clock .sec{font-size:clamp(17px,1.75vw,22px);letter-spacing:.01em;color:rgba(237,231,218,.40)}
+
+.cell-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.date{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--dim)}
+.phase{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--c)}
+.phase i{width:4px;height:4px;border-radius:50%;background:var(--c);display:block}
+.track{height:2px;background:rgba(237,231,218,.07);position:relative;overflow:hidden}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--c);opacity:.85;transition:width .9s linear}
+
+/* ---------- footer ---------- */
+footer{
+  border-top:1px solid var(--line);margin-top:36px;padding-top:18px;
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
+}
+footer b{color:var(--dim);font-weight:400}
+
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+@media (max-width:1080px){ .board{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:760px){
+  .board{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .clock .hm{font-size:26px}
+  .clock .sec{font-size:15px}
+  .meta{width:auto;height:auto;text-align:right}
+  .meta .coord{display:none}
+  .meta .off{position:static;display:block}
+  .strip{height:72px}
+  .master{padding-left:0}
+  .meridian-word{letter-spacing:.42em}
+}
+@media (max-width:520px){
+  .board{grid-template-columns:1fr}
+  .hero{gap:30px}
+  .cell{padding:14px 14px 13px}
+  .hour-labels span:nth-child(even){display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><b>Meridian</b><span>· Global Time Observatory</span></div>
+    <div class="status"><span class="dot"></span>Live Sync<span class="u" id="utcMini">北京 --:--:--</span></div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Observatory No.01 — 十六座城市</p>
+      <h1>世界时间台</h1>
+      <div class="meridian-word">Meridian</div>
+      <p class="sub">从东十一区到西六区，此刻的世界正处在各自的<em>晨昏</em>之中。所有时间以系统时区数据库实时换算，夏令时自动校正。</p>
+    </div>
+
+    <div class="master">
+      <svg class="dial" viewBox="0 0 104 104" aria-hidden="true">
+        <circle class="ring" cx="52" cy="52" r="47"/>
+        <circle class="ring" cx="52" cy="52" r="38" stroke="rgba(237,231,218,.07)"/>
+        <g id="dialTicks"></g>
+        <line class="hand" id="hand" x1="52" y1="24" x2="52" y2="15"/>
+        <circle class="hub" cx="52" cy="52" r="1.8"/>
+      </svg>
+      <div class="master-meta">
+        <p class="label">Beijing Time — 北京时间</p>
+        <div class="utc" id="localBig">--:--:--<small>UTC+8</small></div>
+        <p class="utc-date" id="localDate">—</p>
+        <p class="utc-sub">UTC<b id="utcBig">--:--:--</b></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="meridian">
+    <div class="sec-head">
+      <div class="sec-label"><i></i>昼夜子午线</div>
+      <div class="legend">
+        <span><b style="background:#D9A441"></b>白昼</span>
+        <span><b style="background:#C97B3C"></b>晨昏</span>
+        <span><b style="background:#5B7FA6"></b>夜间</span>
+        <span class="sec-hint">当地时间分布 · 自东向西</span>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="solar"></div>
+      <div class="ticks" id="ticks"></div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div class="hour-labels">
+      <span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span>
+    </div>
+  </section>
+
+  <section class="board-section">
+    <div class="sec-head">
+      <div class="sec-label"><i></i>十六座城市</div>
+      <div class="chips" id="chips">
+        <button class="chip on" data-region="all">全部 <em>ALL</em></button>
+        <button class="chip" data-region="asia">亚洲 <em>AS</em></button>
+        <button class="chip" data-region="europe">欧洲 <em>EU</em></button>
+        <button class="chip" data-region="america">美洲 <em>AM</em></button>
+        <button class="chip" data-region="africa">非洲 <em>AF</em></button>
+        <button class="chip" data-region="oceania">大洋洲 <em>OC</em></button>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <footer>
+    <span><b>Real-time</b> · 系统时区数据库实时换算 · 夏令时自动校正</span>
+    <span>16 Zones / 24 Hours / <b id="footZones">16</b> Cities</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const ZONES = [
+    {cn:'中国',   city:'北京',       en:'CN', tz:'Asia/Shanghai',        flag:'🇨🇳', region:'asia',    coord:'39.90°N 116.41°E'},
+    {cn:'日本',   city:'东京',       en:'JP', tz:'Asia/Tokyo',           flag:'🇯🇵', region:'asia',    coord:'35.68°N 139.69°E'},
+    {cn:'韩国',   city:'首尔',       en:'KR', tz:'Asia/Seoul',           flag:'🇰🇷', region:'asia',    coord:'37.57°N 126.98°E'},
+    {cn:'新加坡', city:'新加坡',     en:'SG', tz:'Asia/Singapore',       flag:'🇸🇬', region:'asia',    coord:'01.35°N 103.82°E'},
+    {cn:'印度',   city:'新德里',     en:'IN', tz:'Asia/Kolkata',         flag:'🇮🇳', region:'asia',    coord:'28.61°N 77.21°E'},
+    {cn:'阿联酋', city:'迪拜',       en:'AE', tz:'Asia/Dubai',           flag:'🇦🇪', region:'asia',    coord:'25.20°N 55.27°E'},
+    {cn:'俄罗斯', city:'莫斯科',     en:'RU', tz:'Europe/Moscow',        flag:'🇷🇺', region:'europe',  coord:'55.76°N 37.62°E'},
+    {cn:'英国',   city:'伦敦',       en:'GB', tz:'Europe/London',        flag:'🇬🇧', region:'europe',  coord:'51.51°N 00.13°W'},
+    {cn:'法国',   city:'巴黎',       en:'FR', tz:'Europe/Paris',         flag:'🇫🇷', region:'europe',  coord:'48.86°N 02.35°E'},
+    {cn:'德国',   city:'柏林',       en:'DE', tz:'Europe/Berlin',        flag:'🇩🇪', region:'europe',  coord:'52.52°N 13.40°E'},
+    {cn:'南非',   city:'约翰内斯堡', en:'ZA', tz:'Africa/Johannesburg',  flag:'🇿🇦', region:'africa',  coord:'26.20°S 28.05°E'},
+    {cn:'巴西',   city:'圣保罗',     en:'BR', tz:'America/Sao_Paulo',    flag:'🇧🇷', region:'america', coord:'23.55°S 46.63°W'},
+    {cn:'美国',   city:'纽约',       en:'US', tz:'America/New_York',     flag:'🇺🇸', region:'america', coord:'40.71°N 74.01°W'},
+    {cn:'加拿大', city:'多伦多',     en:'CA', tz:'America/Toronto',      flag:'🇨🇦', region:'america', coord:'43.65°N 79.38°W'},
+    {cn:'墨西哥', city:'墨西哥城',   en:'MX', tz:'America/Mexico_City',  flag:'🇲🇽', region:'america', coord:'19.43°N 99.13°W'},
+    {cn:'澳大利亚',city:'悉尼',      en:'AU', tz:'Australia/Sydney',     flag:'🇦🇺', region:'oceania', coord:'33.87°S 151.21°E'}
+  ];
+
+  const PAD = n => (n < 10 ? '0' : '') + n;
+  const WEEK = ['日','一','二','三','四','五','六'];
+  const COLOR = {day:'#D9A441', dusk:'#C97B3C', night:'#5B7FA6'};
+  const PTEXT = {day:'白昼', dusk:'晨昏', night:'夜间'};
+
+  const fmtCache = new Map();
+  function fmt(tz){
+    let f = fmtCache.get(tz);
+    if(!f){
+      f = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz, hour12: false,
+        year:'numeric', month:'2-digit', day:'2-digit',
+        hour:'2-digit', minute:'2-digit', second:'2-digit'
+      });
+      fmtCache.set(tz, f);
+    }
+    return f;
+  }
+
+  function readTZ(tz, nowMs){
+    const p = {};
+    const parts = fmt(tz).formatToParts(new Date(nowMs));
+    for(let i=0;i<parts.length;i++) p[parts[i].type] = parts[i].value;
+    let h = parseInt(p.hour,10); if(h === 24) h = 0;
+    const y = +p.year, mo = +p.month, da = +p.day, mi = +p.minute, se = +p.second;
+    const asUTC = Date.UTC(y, mo-1, da, h, mi, se);
+    const offsetMin = Math.round((asUTC - Math.floor(nowMs/1000)*1000) / 60000);
+    return {h, mi, se, y, mo, da, offsetMin, dow: new Date(Date.UTC(y, mo-1, da)).getUTCDay()};
+  }
+
+  function offLabel(m){
+    const sign = m < 0 ? '−' : '+';
+    const a = Math.abs(m), hh = Math.floor(a/60), mm = a%60;
+    return 'UTC' + sign + hh + (mm ? ':' + PAD(mm) : '');
+  }
+
+  function phaseOf(hf){
+    if(hf >= 6 && hf < 18) return 'day';
+    if((hf >= 5 && hf < 6) || (hf >= 18 && hf < 19)) return 'dusk';
+    return 'night';
+  }
+
+  /* ---------- dial ticks ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  const tickG = document.getElementById('dialTicks');
+  for(let i=0;i<60;i++){
+    const a = i * 6 * Math.PI / 180;
+    const major = i % 5 === 0;
+    const r1 = 47, r2 = major ? 40 : 44;
+    const ln = document.createElementNS(NS,'line');
+    ln.setAttribute('x1', (52 + Math.sin(a)*r1).toFixed(2));
+    ln.setAttribute('y1', (52 - Math.cos(a)*r1).toFixed(2));
+    ln.setAttribute('x2', (52 + Math.sin(a)*r2).toFixed(2));
+    ln.setAttribute('y2', (52 - Math.cos(a)*r2).toFixed(2));
+    ln.setAttribute('stroke-width', major ? '1.1' : '0.6');
+    ln.setAttribute('class', 'tick' + (major ? ' major' : ''));
+    tickG.appendChild(ln);
+  }
+
+  /* ---------- strip ticks ---------- */
+  const ticks = document.getElementById('ticks');
+  for(let i=0;i<=24;i++){
+    const el = document.createElement('i');
+    el.style.left = (i/24*100) + '%';
+    if(i % 6 === 0) el.className = 'mid';
+    else if(i % 3 === 0) el.className = 'h';
+    ticks.appendChild(el);
+  }
+
+  /* ---------- build cards ---------- */
+  const board = document.getElementById('board');
+  const dotsBox = document.getElementById('dots');
+  const items = [];
+  const shot = Date.now();
+
+  ZONES.forEach(z => { z.offsetMin = readTZ(z.tz, shot).offsetMin; });
+  const sorted = ZONES.slice().sort((a,b) => (b.offsetMin - a.offsetMin) || a.tz.localeCompare(b.tz));
+
+  sorted.forEach((z, i) => {
+    const el = document.createElement('article');
+    el.className = 'cell';
+    el.dataset.region = z.region;
+    el.style.setProperty('--c', COLOR.night);
+    el.style.animationDelay = (i * 38) + 'ms';
+    el.innerHTML =
+      '<div class="cell-head">' +
+        '<span class="flag">' + z.flag + '</span>' +
+        '<div class="names"><h3>' + z.cn + '</h3><p>' + z.city + ' · ' + z.en + '</p></div>' +
+        '<div class="meta"><span class="off">' + offLabel(z.offsetMin) + '</span><span class="coord">' + z.coord + '</span></div>' +
+      '</div>' +
+      '<div class="clock"><span class="hm">--:--</span><span class="sec">:--</span></div>' +
+      '<div class="cell-foot"><span class="date">—</span><span class="phase"><i></i><em>—</em></span></div>' +
+      '<div class="track"><span class="fill"></span></div>';
+    el.style.order = i;
+    board.appendChild(el);
+
+    const node = document.createElement('div');
+    node.className = 'node';
+    node.style.setProperty('--c', COLOR.night);
+    node.style.top = '14px';
+    node.innerHTML = '<i></i><b>' + z.en + '</b>';
+    dotsBox.appendChild(node);
+
+    items.push({
+      z, el, node,
+      hm: el.querySelector('.hm'),
+      sec: el.querySelector('.sec'),
+      off: el.querySelector('.off'),
+      date: el.querySelector('.date'),
+      phase: el.querySelector('.phase'),
+      phaseText: el.querySelector('.phase em'),
+      phaseDot: el.querySelector('.phase i'),
+      fill: el.querySelector('.fill')
+    });
+  });
+
+  // 同一时区的节点错层排布
+  const groups = {};
+  items.forEach(it => {
+    const k = it.z.offsetMin;
+    (groups[k] = groups[k] || []).push(it);
+  });
+  Object.keys(groups).forEach(k => {
+    groups[k].forEach((it, idx) => { it.node.style.top = (14 + idx * 21) + 'px'; });
+  });
+
+  document.getElementById('footZones').textContent = items.length;
+
+  /* ---------- render ---------- */
+  const localBig = document.getElementById('localBig');
+  const localDate = document.getElementById('localDate');
+  const utcBig = document.getElementById('utcBig');
+  const utcMini = document.getElementById('utcMini');
+  const hand = document.getElementById('hand');
+
+  function render(nowMs){
+    const now = new Date(nowMs);
+    const uh = now.getUTCHours(), um = now.getUTCMinutes(), us = now.getUTCSeconds();
+
+    const bj = readTZ('Asia/Shanghai', nowMs);
+    localBig.innerHTML = PAD(bj.h) + ':' + PAD(bj.mi) + ':' + PAD(bj.se) + '<small>UTC+8</small>';
+    localDate.textContent = bj.y + '年' + bj.mo + '月' + bj.da + '日 · 星期' + WEEK[bj.dow];
+    utcBig.textContent = PAD(uh) + ':' + PAD(um) + ':' + PAD(us);
+    utcMini.textContent = '北京 ' + PAD(bj.h) + ':' + PAD(bj.mi) + ':' + PAD(bj.se);
+
+    for(let i=0;i<items.length;i++){
+      const it = items[i];
+      const t = readTZ(it.z.tz, nowMs);
+      const hf = t.h + t.mi/60 + t.se/3600;
+      const ph = phaseOf(hf);
+      const c = COLOR[ph];
+
+      it.hm.textContent = PAD(t.h) + ':' + PAD(t.mi);
+      it.sec.textContent = ':' + PAD(t.se);
+      it.off.textContent = offLabel(t.offsetMin);
+      it.date.textContent = t.mo + '月' + t.da + '日 · 周' + WEEK[t.dow];
+      it.phaseText.textContent = PTEXT[ph];
+      it.phase.style.color = c;
+      it.phaseDot.style.background = c;
+      it.el.style.setProperty('--c', c);
+      it.fill.style.width = (hf/24*100).toFixed(2) + '%';
+
+      it.node.style.left = (hf/24*100).toFixed(3) + '%';
+      it.node.style.setProperty('--c', c);
+
+      it._hf = hf;
+    }
+  }
+
+  let lastSec = -1;
+  function frame(){
+    const nowMs = Date.now();
+    const secFrac = (nowMs % 60000) / 1000;
+    hand.setAttribute('transform', 'rotate(' + (secFrac * 6).toFixed(2) + ' 52 52)');
+    const s = Math.floor(nowMs / 1000);
+    if(s !== lastSec){ lastSec = s; render(nowMs); }
+    requestAnimationFrame(frame);
+  }
+  render(Date.now());
+  requestAnimationFrame(frame);
+
+  /* ---------- filters ---------- */
+  const chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      chips.forEach(c => c.classList.toggle('on', c === chip));
+      const r = chip.dataset.region;
+      let idx = 0;
+      items.forEach(it => {
+        const show = r === 'all' || it.z.region === r;
+        if(show){
+          it.el.style.display = '';
+          it.el.style.order = idx++;
+          it.el.animate(
+            [{opacity:0, transform:'translateY(9px)'}, {opacity:1, transform:'none'}],
+            {duration: 420, easing:'cubic-bezier(.22,1,.36,1)', fill:'both'}
+          );
+        } else {
+          it.el.style.display = 'none';
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
